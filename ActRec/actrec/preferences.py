@@ -22,6 +22,23 @@ else:
 
 # region Preferences
 
+_warned_messages = set()
+
+
+def warn_once(message: str) -> None:
+    """
+    log a message only the first time it occurs.
+    The path getters run on every redraw, so logging unconditionally would flood the log file.
+
+    Args:
+        message (str): message to log
+    """
+    if message in _warned_messages:
+        return
+    _warned_messages.add(message)
+    logger.error(message)
+
+
 class AR_preferences(AddonPreferences):
     global_selected_ids_internal: StringProperty(default="")
     bl_idname = __package__.split(".")[0]
@@ -31,6 +48,30 @@ class AR_preferences(AddonPreferences):
     icon_path_internal: StringProperty(default="")
     storage_path_internal: StringProperty(default="")
     active_local_action_index_internal: IntProperty(default=0)
+
+    def migrate_legacy_paths(self) -> None:
+        """
+        carry over the paths from addon versions that stored them as ID-properties
+
+        Before the switch to the *_internal properties the paths lived in self["storage_path"]
+        and self["icon_path"]. Without this the getters silently fall back to the default path,
+        so anyone who had moved their storage would find the addon empty after updating.
+
+        Only runs once: as soon as the internal property holds a value there is nothing to
+        carry over. On Blender 5.0+ the old value can't be read at all, so nothing happens.
+        """
+        for legacy_key, internal_name in (
+                ("storage_path", "storage_path_internal"),
+                ("icon_path", "icon_path_internal")):
+            if getattr(self, internal_name):
+                continue
+            try:
+                legacy_value = self.get(legacy_key, "")
+            except TypeError:  # Blender 5.0+ has no ID-properties on AddonPreferences
+                return
+            if isinstance(legacy_value, str) and legacy_value:
+                logger.info("migrating %s from the old ID-property (%s)" % (legacy_key, legacy_value))
+                setattr(self, internal_name, legacy_value)
 
     def update_is_loaded(self, context: Context) -> None:
         context.scene.name = context.scene.name
@@ -75,18 +116,23 @@ class AR_preferences(AddonPreferences):
 
     # icon manager
     def get_icon_path(self) -> str:
+        """
+        getter of icon_path
+        fallback to relative path of the addon if folder doesn't exists
+
+        Returns:
+            str: path of the folder
+        """
+        # note: a property getter must not write, it also runs while the UI is drawn
         origin_path = self.icon_path_internal
-        if origin_path == "":
-            origin_path = os.path.join(self.addon_directory, "Icons")
-            self.icon_path_internal = origin_path
-            
-        if os.path.exists(origin_path):
+        if origin_path and os.path.exists(origin_path):
             return origin_path
         else:
             path = os.path.join(self.addon_directory, "Icons")
+            if origin_path:
+                warn_once("ActRec ERROR: Icon Path \"%s\" don't exist, fallback to %s" % (origin_path, path))
             if not os.path.exists(path):
                 os.makedirs(path, exist_ok=True)
-            self.icon_path_internal = path
             return path
 
     def set_icon_path(self, origin_path: str) -> None:
@@ -210,16 +256,21 @@ class AR_preferences(AddonPreferences):
 
     # categories
     def get_storage_path(self) -> str:
+        """
+        getter of storage_path
+        fallback to relative path of the addon if the file doesn't exists
+
+        Returns:
+            str: path of the storage file
+        """
+        # note: a property getter must not write, it also runs while the UI is drawn
         origin_path = self.storage_path_internal
-        if origin_path == "":
-             origin_path = os.path.join(self.addon_directory, "Storage.json")
-             self.storage_path_internal = origin_path
-             
-        if os.path.exists(origin_path):
+        if origin_path and os.path.exists(origin_path):
             return origin_path
         else:
             path = os.path.join(self.addon_directory, "Storage.json")
-            self.storage_path_internal = path
+            if origin_path:
+                warn_once("ActRec ERROR: Storage Path \"%s\" don't exist, fallback to %s" % (origin_path, path))
             return path
 
     def set_storage_path(self, origin_path: str) -> None:
