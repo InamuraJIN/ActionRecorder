@@ -762,8 +762,8 @@ class AR_OT_global_icon(icon_manager.Icontable, shared.Id_based, Operator):
         self.reuse = False
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        if bpy.context.area:
-            bpy.context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 

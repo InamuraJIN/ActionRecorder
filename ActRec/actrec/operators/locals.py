@@ -590,8 +590,8 @@ class AR_OT_local_clear(shared.Id_based, Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(action)
-        if bpy.context.area:
-            bpy.context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 # endregion

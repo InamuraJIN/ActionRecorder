@@ -169,8 +169,8 @@ class AR_OT_macro_add(shared.Id_based, Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(action)
-        if bpy.context.area:
-            bpy.context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         shared_data.tracked_actions.clear()
         self.command = ""
         return {"FINISHED"}
@@ -664,8 +664,7 @@ class AR_OT_macro_install_multiline_support(Operator):
         self.thread.join()
         ActRec_pref.multiline_support_installing = False
         if context and context.area:
-            if context.area:
-                context.area.tag_redraw()
+            context.area.tag_redraw()
         if len(self.success) and self.success[0]:
             self.report({'INFO'}, "Successfully installed multiline support")
             return {'FINISHED'}
