@@ -135,7 +135,8 @@ def get_global_action_id(ActRec_pref: AR_preferences, id: str, index: int) -> Un
 
 def get_global_action_ids(ActRec_pref: AR_preferences, id: str, index: int) -> list:
     """
-    get global action is inside a list or selected global actions if not found
+    resolve the given id or index to a single action,
+    falling back to the currently selected actions when neither resolves
 
     Args:
         ActRec_pref (AR_preferences): preferences of this addon
@@ -143,7 +144,7 @@ def get_global_action_ids(ActRec_pref: AR_preferences, id: str, index: int) -> l
         index (int): index of action
 
     Returns:
-        list: list with ids of actions
+        list: ids of the actions to operate on
     """
     id = get_global_action_id(ActRec_pref, id, index)
     if id is None:
