@@ -82,7 +82,8 @@ class Alert_system:
             context (Context): active blender context
         """
         if hasattr(context, 'area') and context.area:
-            context.area.tag_redraw()
+            if context.area:
+                context.area.tag_redraw()
 
     alert: BoolProperty(
         default=False,

@@ -102,7 +102,8 @@ class AR_OT_local_to_global(Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
 
@@ -132,7 +133,8 @@ class AR_OT_local_add(Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(new)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
 
@@ -167,7 +169,8 @@ class AR_OT_local_remove(shared.Id_based, Operator):
             functions.remove_local_action_from_text(ActRec_pref.local_actions[index])
             ActRec_pref.local_actions.remove(index)
         functions.save_local_to_scene(ActRec_pref, context.scene)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
 
@@ -201,7 +204,8 @@ class AR_OT_local_move_up(shared.Id_based, Operator):
             ActRec_pref.local_actions.move(index, index - 1)
             ActRec_pref.active_local_action_index -= 1
         functions.save_local_to_scene(ActRec_pref, context.scene)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
     def cancel(self, context: Context) -> None:
@@ -238,7 +242,8 @@ class AR_OT_local_move_down(shared.Id_based, Operator):
             ActRec_pref.local_actions.move(index, index + 1)
             ActRec_pref.active_local_action_index += 1
         functions.save_local_to_scene(ActRec_pref, context.scene)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
     def cancel(self, context: Context) -> None:
@@ -321,7 +326,8 @@ class AR_OT_local_load(Operator):
         if not ActRec_pref.hide_local_text:
             for action in ActRec_pref.local_actions:
                 functions.local_action_to_text(action)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.cancel(context)
         return {"FINISHED"}
 
@@ -343,7 +349,8 @@ class AR_OT_local_selection_up(Operator):
         ActRec_pref = get_preferences(context)
         if ActRec_pref.active_local_action_index - 1 >= 0:
             ActRec_pref.active_local_action_index = ActRec_pref.active_local_action_index - 1
-            context.area.tag_redraw()
+            if context.area:
+                context.area.tag_redraw()
         return {'FINISHED'}
 
 
@@ -361,7 +368,8 @@ class AR_OT_local_selection_down(Operator):
         ActRec_pref = get_preferences(context)
         if ActRec_pref.active_local_action_index + 1 < len(ActRec_pref.local_actions):
             ActRec_pref.active_local_action_index = ActRec_pref.active_local_action_index + 1
-            context.area.tag_redraw()
+            if context.area:
+                context.area.tag_redraw()
         return {'FINISHED'}
 
 
@@ -510,7 +518,8 @@ class AR_OT_local_record(shared.Id_based, Operator):
         functions.save_local_to_scene(ActRec_pref, bpy.context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(action)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -543,7 +552,8 @@ class AR_OT_local_icon(icon_manager.Icontable, shared.Id_based, Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(action)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -580,7 +590,8 @@ class AR_OT_local_clear(shared.Id_based, Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(action)
-        bpy.context.area.tag_redraw()
+        if bpy.context.area:
+            bpy.context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 # endregion
