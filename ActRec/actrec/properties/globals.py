@@ -26,10 +26,7 @@ class AR_global_actions(shared.AR_action, PropertyGroup):
         Uses a comma-separated string stored in preferences to track multi-selection.
         """
         ActRec_pref = get_preferences(bpy.context)
-        
-        # BLENDER 5.0 FIX: Retrieve string and convert to list
-        raw_ids = ActRec_pref.global_selected_ids_internal
-        selected_ids = raw_ids.split(",") if raw_ids else []
+        selected_ids = ActRec_pref.global_selected_ids
 
         # implementation similar to a UIList (only one selection of all can be active),
         # with extra multi selection by pressing ctrl
@@ -39,7 +36,7 @@ class AR_global_actions(shared.AR_action, PropertyGroup):
             # Remove self from the string if it exists
             if self.id in selected_ids:
                 selected_ids.remove(self.id)
-                ActRec_pref.global_selected_ids_internal = ",".join(selected_ids)
+                ActRec_pref.global_selected_ids = selected_ids
             return
 
         # uses check_ctrl operator to check for ctrl event
@@ -56,9 +53,7 @@ class AR_global_actions(shared.AR_action, PropertyGroup):
 
         if self.id not in selected_ids:
             selected_ids.append(self.id)
-        
-        # BLENDER 5.0 FIX: Save back as string
-        ActRec_pref.global_selected_ids_internal = ",".join(selected_ids)
+        ActRec_pref.global_selected_ids = selected_ids
         self['selected'] = True
 
     selected: BoolProperty(

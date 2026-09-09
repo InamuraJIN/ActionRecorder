@@ -22,6 +22,26 @@ else:
 # region Operators
 
 
+def selected_category_visible(ActRec_pref: AR_preferences, context: Context) -> bool:
+    """
+    check whether the selected category is visible in the current context
+
+    selected_category is empty as long as no category has been selected,
+    so it can't be used as a collection key without checking it first
+
+    Args:
+        ActRec_pref (AR_preferences): preferences of this addon
+        context (Context): active blender context
+
+    Returns:
+        bool: True if a category is selected and visible in the current context
+    """
+    category = ActRec_pref.categories.get(ActRec_pref.selected_category, None)
+    if category is None:
+        return False
+    return ui_functions.category_visible(ActRec_pref, context, category)
+
+
 class AR_OT_category_interface(Operator):
 
     """import bpy
@@ -247,12 +267,7 @@ class AR_OT_category_edit(shared.Id_based, AR_OT_category_interface, Operator):
         cls.ignore_selection = False
         return (
             len(ActRec_pref.categories)
-            and (ignore
-                 or ui_functions.category_visible(
-                     ActRec_pref,
-                     context,
-                     ActRec_pref.categories[ActRec_pref.selected_category]
-                 ))
+            and (ignore or selected_category_visible(ActRec_pref, context))
         )
 
     def invoke(self, context: Context, event: Event) -> set[str]:
@@ -331,12 +346,7 @@ class AR_OT_category_delete(shared.Id_based, Operator):
         cls.ignore_selection = False
         return (
             len(ActRec_pref.categories)
-            and (ignore
-                 or ui_functions.category_visible(
-                     ActRec_pref,
-                     context,
-                     ActRec_pref.categories[ActRec_pref.selected_category]
-                 ))
+            and (ignore or selected_category_visible(ActRec_pref, context))
         )
 
     def invoke(self, context: Context, event: Event) -> set[str]:
@@ -385,8 +395,7 @@ class AR_OT_category_move_up(shared.Id_based, Operator):
         ActRec_pref = get_preferences(context)
         ignore = cls.ignore_selection
         cls.ignore_selection = False
-        return len(ActRec_pref.categories) and (ignore or ui_functions.category_visible(
-            ActRec_pref, context, ActRec_pref.categories[ActRec_pref.selected_category]))
+        return len(ActRec_pref.categories) and (ignore or selected_category_visible(ActRec_pref, context))
 
     def execute(self, context: Context) -> set[str]:
         ActRec_pref = get_preferences(context)
@@ -426,12 +435,7 @@ class AR_OT_category_move_down(shared.Id_based, Operator):
         cls.ignore_selection = False
         return (
             len(ActRec_pref.categories)
-            and (ignore
-                 or ui_functions.category_visible(
-                     ActRec_pref,
-                     context,
-                     ActRec_pref.categories[ActRec_pref.selected_category]
-                 ))
+            and (ignore or selected_category_visible(ActRec_pref, context))
         )
 
     def execute(self, context: Context) -> set[str]:

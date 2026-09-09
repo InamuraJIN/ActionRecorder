@@ -23,7 +23,6 @@ else:
 # region Preferences
 
 class AR_preferences(AddonPreferences):
-    global_selected_ids_internal: StringProperty(default="")
     bl_idname = __package__.split(".")[0]
 
     # --- Stable Internal Properties for Blender 5.0 ---
@@ -31,6 +30,18 @@ class AR_preferences(AddonPreferences):
     icon_path_internal: StringProperty(default="")
     storage_path_internal: StringProperty(default="")
     active_local_action_index_internal: IntProperty(default=0)
+    # ids of the selected global actions, joined with "," (ids are uuid hex, so comma-free)
+    global_selected_ids_internal: StringProperty(default="")
+
+    @property
+    def global_selected_ids(self) -> list:
+        """ids of the currently selected global actions"""
+        raw_ids = self.global_selected_ids_internal
+        return raw_ids.split(",") if raw_ids else []
+
+    @global_selected_ids.setter
+    def global_selected_ids(self, ids) -> None:
+        self.global_selected_ids_internal = ",".join(ids)
 
     def update_is_loaded(self, context: Context) -> None:
         context.scene.name = context.scene.name
