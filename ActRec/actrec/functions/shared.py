@@ -422,13 +422,35 @@ def run_queued_macros(context_copy: dict, action_type: str, action_id: str, star
         play(context, action.macros, action, action_type, start)
 
 
-def execute_individually(context: Context, command: str) -> None:
+def create_macro_namespace(context: Context) -> dict:
+    """
+    build the namespace the macros of one action are executed in
+
+    All macros of an action share it, so an import or a variable from one macro is
+    still around for the next one. Up to Python 3.12 a plain exec(command) got that
+    for free: what it wrote landed in the frame locals and stayed there. Python 3.13
+    hands out an independent snapshot instead (PEP 667), so the names were lost
+    between one macro and the next.
+
+    Args:
+        context (Context): active blender context
+
+    Returns:
+        dict: namespace to hand to exec/eval for every macro of the action
+    """
+    namespace = dict(globals())
+    namespace["context"] = context
+    return namespace
+
+
+def execute_individually(context: Context, command: str, namespace: dict) -> None:
     """
     execute the given command on each selected object individually
 
     Args:
         context (Context): active blender context
         command (str): command to execute
+        namespace (dict): namespace shared by the macros, see create_macro_namespace
     """
     old_selected_objects = context.selected_objects[:]
     for object in old_selected_objects:
@@ -437,7 +459,7 @@ def execute_individually(context: Context, command: str) -> None:
     for object in old_selected_objects:
         object.select_set(True)
         context.view_layer.objects.active = object
-        exec(command)
+        exec(command, namespace)
         with suppress(ReferenceError):
             object.select_set(False)
 
@@ -479,6 +501,8 @@ def play(
     """
     action.is_playing = True
     macros = [macro for macro in macros if macro.active]
+    # one namespace for the whole action, so the macros can build on each other
+    namespace = create_macro_namespace(context)
 
     # non-realtime events, execute before macros get executed
     for i, macro in enumerate(macros[start_index:]):
@@ -545,7 +569,7 @@ def play(
 
                 if data['StatementType'] == 'python':
                     try:
-                        if eval(data["PyStatement"]):
+                        if eval(data["PyStatement"], namespace):
                             i += 1
                         else:
                             i += loop_size[macro.id] + 1
@@ -676,9 +700,9 @@ def play(
                     area=temp_area,
                     region=temp_region):
                 if action.execution_mode == "GROUP":
-                    exec(command)
+                    exec(command, namespace)
                 else:
-                    execute_individually(context, command)
+                    execute_individually(context, command, namespace)
 
             if temp_area and area_type:
                 temp_area.ui_type = area_type
