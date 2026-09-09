@@ -23,6 +23,9 @@ else:
 # region Preferences
 
 _warned_messages = set()
+# only a handful of distinct paths are ever warned about, the cap is there so that a long
+# session of failed path changes can't grow the set without bound
+_WARNED_MESSAGES_LIMIT = 64
 
 
 def warn_once(message: str) -> None:
@@ -35,6 +38,8 @@ def warn_once(message: str) -> None:
     """
     if message in _warned_messages:
         return
+    if len(_warned_messages) >= _WARNED_MESSAGES_LIMIT:
+        _warned_messages.clear()
     _warned_messages.add(message)
     logger.error(message)
 
@@ -118,19 +123,20 @@ class AR_preferences(AddonPreferences):
     def get_icon_path(self) -> str:
         """
         getter of icon_path
-        fallback to relative path of the addon if folder doesn't exists
+        fallback to relative path of the addon if the folder doesn't exist
 
         Returns:
             str: path of the folder
         """
-        # note: a property getter must not write, it also runs while the UI is drawn
+        # note: this getter also runs while the UI is drawn, so it must not assign to
+        # preference properties (creating the missing folder below is intentional)
         origin_path = self.icon_path_internal
         if origin_path and os.path.exists(origin_path):
             return origin_path
         else:
             path = os.path.join(self.addon_directory, "Icons")
             if origin_path:
-                warn_once("ActRec ERROR: Icon Path \"%s\" don't exist, fallback to %s" % (origin_path, path))
+                warn_once("ActRec ERROR: Icon Path \"%s\" doesn't exist, fallback to %s" % (origin_path, path))
             if not os.path.exists(path):
                 os.makedirs(path, exist_ok=True)
             return path
@@ -258,19 +264,20 @@ class AR_preferences(AddonPreferences):
     def get_storage_path(self) -> str:
         """
         getter of storage_path
-        fallback to relative path of the addon if the file doesn't exists
+        fallback to relative path of the addon if the file doesn't exist
 
         Returns:
             str: path of the storage file
         """
-        # note: a property getter must not write, it also runs while the UI is drawn
+        # note: this getter also runs while the UI is drawn, so it must not assign to
+        # preference properties
         origin_path = self.storage_path_internal
         if origin_path and os.path.exists(origin_path):
             return origin_path
         else:
             path = os.path.join(self.addon_directory, "Storage.json")
             if origin_path:
-                warn_once("ActRec ERROR: Storage Path \"%s\" don't exist, fallback to %s" % (origin_path, path))
+                warn_once("ActRec ERROR: Storage Path \"%s\" doesn't exist, fallback to %s" % (origin_path, path))
             return path
 
     def set_storage_path(self, origin_path: str) -> None:
