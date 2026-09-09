@@ -62,7 +62,8 @@ class AR_OT_global_recategorize_action(shared.Id_based, Operator):
                     category.actions.remove(category.actions.find(id))
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
     def draw(self, context: Context) -> None:
@@ -193,7 +194,8 @@ class AR_OT_global_import(Operator, ImportHelper):
         ActRec_pref.import_settings.clear()
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
     def draw(self, context: Context) -> None:
@@ -557,7 +559,8 @@ class AR_OT_global_load(Operator):
     def execute(self, context: Context) -> set[str]:
         ActRec_pref = get_preferences(context)
         functions.load(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
 
@@ -602,7 +605,8 @@ class AR_OT_global_to_local(shared.Id_based, Operator):
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -642,7 +646,8 @@ class AR_OT_global_remove(shared.Id_based, Operator):
                 category.actions.remove(category.actions.find(id))
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -668,7 +673,8 @@ class AR_OT_global_move_up(shared.Id_based, Operator):
                 category.actions.move(index, index - 1)
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -694,7 +700,8 @@ class AR_OT_global_move_down(shared.Id_based, Operator):
                 category.actions.move(index, index + 1)
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -755,7 +762,8 @@ class AR_OT_global_icon(icon_manager.Icontable, shared.Id_based, Operator):
         self.reuse = False
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        bpy.context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -850,7 +858,8 @@ class AR_OT_global_edit(Operator):
         action.description = self.description
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {'FINISHED'}
 
 # endregion

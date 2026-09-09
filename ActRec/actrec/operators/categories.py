@@ -228,7 +228,8 @@ class AR_OT_category_add(AR_OT_category_interface, Operator):
         ui_functions.register_category(ActRec_pref, len(ActRec_pref.categories) - 1)
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
 
@@ -278,7 +279,8 @@ class AR_OT_category_edit(shared.Id_based, AR_OT_category_interface, Operator):
         )
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         self.clear()
         return {"FINISHED"}
 
@@ -359,7 +361,8 @@ class AR_OT_category_delete(shared.Id_based, Operator):
             categories[0].selected = True
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
     def draw(self, context: Context) -> None:
@@ -408,7 +411,8 @@ class AR_OT_category_move_up(shared.Id_based, Operator):
         ActRec_pref.categories[y].selected = True
         if ActRec_pref.autosave:
             functions.save(ActRec_pref)
-        context.area.tag_redraw()
+        if context.area:
+            context.area.tag_redraw()
         return {"FINISHED"}
 
 
@@ -453,7 +457,8 @@ class AR_OT_category_move_down(shared.Id_based, Operator):
             ActRec_pref.categories[y].selected = True
             if ActRec_pref.autosave:
                 functions.save(ActRec_pref)
-            context.area.tag_redraw()
+            if context.area:
+                context.area.tag_redraw()
             return {"FINISHED"}
         return {'CANCELLED'}
 # endregion
