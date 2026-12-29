@@ -12,6 +12,7 @@ from ..functions.shared import get_preferences
 
 # region PropertyGroups
 
+
 class AR_global_actions(shared.AR_action, PropertyGroup):
 
     def get_selected(self) -> bool:
@@ -26,14 +27,14 @@ class AR_global_actions(shared.AR_action, PropertyGroup):
         Uses a comma-separated string stored in preferences to track multi-selection.
         """
         ActRec_pref = get_preferences(bpy.context)
-        
+
         # BLENDER 5.0 FIX: Retrieve string and convert to list
         raw_ids = ActRec_pref.global_selected_ids_internal
         selected_ids = raw_ids.split(",") if raw_ids else []
 
         # implementation similar to a UIList (only one selection of all can be active),
         # with extra multi selection by pressing ctrl
-        value |= (len(selected_ids) > 1) 
+        value |= (len(selected_ids) > 1)
         if not value:
             self['selected'] = False
             # Remove self from the string if it exists
@@ -44,7 +45,7 @@ class AR_global_actions(shared.AR_action, PropertyGroup):
 
         # uses check_ctrl operator to check for ctrl event
         ctrl_value = bpy.ops.ar.check_ctrl('INVOKE_DEFAULT')
-        
+
         # {'CANCELLED'} == ctrl is not pressed
         if selected_ids and ctrl_value == {'CANCELLED'}:
             # Deselect others
@@ -56,7 +57,7 @@ class AR_global_actions(shared.AR_action, PropertyGroup):
 
         if self.id not in selected_ids:
             selected_ids.append(self.id)
-        
+
         # BLENDER 5.0 FIX: Save back as string
         ActRec_pref.global_selected_ids_internal = ",".join(selected_ids)
         self['selected'] = True
@@ -154,6 +155,7 @@ class AR_global_export_categories(shared.Id_based, PropertyGroup):
     )
 # endregion
 
+
 classes = [
     AR_global_actions,
     AR_global_import_action,
@@ -164,9 +166,11 @@ classes = [
 
 # region Registration
 
+
 def register():
     for cls in classes:
         bpy.utils.register_class(cls)
+
 
 def unregister():
     for cls in classes:

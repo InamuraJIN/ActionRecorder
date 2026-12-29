@@ -63,8 +63,8 @@ class AR_category(shared.Id_based, PropertyGroup):
     def set_selected(self, value: bool):
         ActRec_pref = get_preferences(bpy.context)
         # CHANGED: Use the new property we created in preferences.py
-        selected_id = ActRec_pref.selected_category_id 
-        
+        selected_id = ActRec_pref.selected_category_id
+
         if value:
             # CHANGED: Use the new property instead of ["categories.selected_id"]
             ActRec_pref.selected_category_id = self.id
@@ -77,7 +77,7 @@ class AR_category(shared.Id_based, PropertyGroup):
 
     label: StringProperty()
     selected: BoolProperty(description='Select this Category', name='Select', get=get_selected, set=set_selected)
-    actions: CollectionProperty(type=AR_category_actions) 
+    actions: CollectionProperty(type=AR_category_actions)
     areas: CollectionProperty(type=AR_category_areas)
 # endregion
 

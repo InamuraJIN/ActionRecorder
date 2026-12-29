@@ -567,7 +567,7 @@ class AR_OT_global_to_local(shared.Id_based, Operator):
     bl_description = "Transfer the selected Action to Local-actions"
     bl_options = {'UNDO'}
 
-    @ classmethod
+    @classmethod
     def poll(cls, context: Context) -> bool:
         ActRec_pref = get_preferences(context)
         return len(ActRec_pref.global_actions) and bool(ActRec_pref.global_selected_ids_internal)
@@ -618,7 +618,7 @@ class AR_OT_global_remove(shared.Id_based, Operator):
         # BLENDER 5.0 FIX: Convert string back to list for the tooltip
         raw_ids = ActRec_pref.global_selected_ids_internal
         ids = raw_ids.split(",") if raw_ids else []
-        
+
         selected_labels = [ActRec_pref.global_actions[id].label for id in ids if id in ActRec_pref.global_actions]
         selected_actions_str = ", ".join(selected_labels)
         return "Remove the selected actions\nActions: %s" % (selected_actions_str if selected_actions_str else "None")
@@ -711,7 +711,7 @@ class AR_OT_global_execute_action(shared.Id_based, Operator):
         # BLENDER 5.0 FIX: Get list from the internal string property
         raw_ids = ActRec_pref.global_selected_ids_internal
         ids = raw_ids.split(",") if raw_ids else []
-        
+
         if len(ids) > 1:
             return f"Selected Actions: {len(ids)}"
         # ... rest of the existing description logic (e.g. return self.bl_description)
