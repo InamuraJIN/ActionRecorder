@@ -6,13 +6,6 @@
  - [Update](#update)
  - [Community](#community)
  - [Bug Reports and Requests](#bug-reports-and-requests)
-# PLEASE!
-Our workload has made it difficult for us to update and fix bugs<br>
-New programmers are expected to be created!<br>
-We have therefore made some major changes to the Action Recorder add-on<br>
-For example, we have separated the Python files and added comments to make it easier for other programmers to understand<br>
-Please Fork this add-on!<br><br>
-
 # Action Recorder
 Are you tirred of coding long intimidating coding task just for one-off modeling? Or may be you're not good coding at all !<br>
 Introducing "ActionRecorder" !<br>
@@ -26,10 +19,6 @@ This add-on has been reborn!
 This add-on is available for Free!<br>
 But, It takes a lot of coffee to develop an Add-on!
 [![](https://www.paypalobjects.com/en_US/i/btn/btn_donate_SM.gif)](https://paypal.me/InamuraJIN?locale.x=ja_JP)
-
-The update button has been moved!<br>
-:warning: Be sure to use this button<br>
-<img src="https://i.imgur.com/YAJ4wqY.png" width="150px">
 
 # Add-ons Explained
 
