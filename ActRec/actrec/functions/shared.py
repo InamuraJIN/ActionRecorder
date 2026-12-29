@@ -118,7 +118,7 @@ def property_to_python(property: Property, exclude: list = [], depth: int = 5) -
     # CollectionProperty are a list of PointerProperties
     if hasattr(property, "bl_rna") and property.bl_rna.identifier == "AR_preferences":
         return "Preferences Object (Skipped to prevent loop)"
-    
+
     if depth <= 0:
         return "max depth"
 
@@ -515,8 +515,6 @@ def play(
                         loop_iterator[macro.id] = data["Startnumber"]
                     break
 
-    base_area = context.area
-
     i = start_index
     while i < len(macros):
         macro = macros[i]
@@ -698,7 +696,7 @@ def play(
         action.is_playing = False
 
 
-@ persistent
+@persistent
 def execute_render_complete(dummy=None) -> None:
     # https://docs.blender.org/api/current/bpy.app.handlers.html
     """

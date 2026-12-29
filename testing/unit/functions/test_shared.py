@@ -339,30 +339,30 @@ def test_swap_collection_items(clear_load_global, index1, index2, output1, outpu
 def test_play_script_error_resets_is_playing():
     """Test that is_playing is reset to False when script execution fails"""
     import json
-    from ActRec.actrec.properties.shared import AR_action, AR_macro
-    
+
+    pref = shared.get_preferences(bpy.context)
+    pref.local_actions.clear()
+
     # Create a test action with a failing script macro
-    action = AR_action()
-    action.id = "test_action_id"
-    
+    action = pref.local_actions.add()
+
     macro = action.macros.add()
-    macro.id = "test_macro_id" 
     macro.active = True
-    
+
     # Create a failing script event
     script_data = {
         'Type': 'Run Script',
         'ScriptText': 'raise Exception("Test error")'
     }
     macro.command = f"ar.event:{json.dumps(script_data)}"
-    
+
     # Verify is_playing starts as False
     assert action.is_playing == False
-    
+
     # Execute the play function - this should fail and reset is_playing
     context = bpy.context
-    result = shared.play(context, action.macros, action, 'test_actions')
-    
+    result = shared.play(context, action.macros, action, 'local_actions')
+
     # Verify that:
     # 1. An error was returned
     # 2. is_playing was reset to False

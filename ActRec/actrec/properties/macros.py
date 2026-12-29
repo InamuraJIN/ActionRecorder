@@ -31,7 +31,11 @@ class AR_macro_param(PropertyGroup):
     label: StringProperty()
     op_id: StringProperty()
     kind: StringProperty(default='RAW')
-    remove: BoolProperty(name="Remove", description="Remove this parameter from the operator", update=_param_remove_update)
+    remove: BoolProperty(
+        name="Remove",
+        description="Remove this parameter from the operator",
+        update=_param_remove_update
+    )
     src: StringProperty()
     fmt0: StringProperty()
     bool_value: BoolProperty(update=_param_update)
