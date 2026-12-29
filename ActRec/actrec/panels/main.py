@@ -100,9 +100,7 @@ def panel_factory(space_type: str):
                 row.scale_y = 2
                 row.operator("ar.local_record", text='Stop')
             else:
-                row2 = row.row(align=True)
-                row2.operator("ar.local_record", text='Record', icon='REC')
-                row2.operator("ar.local_clear", text='Clear')
+                row.operator("ar.local_clear", text='Clear')
                 col = layout.column()
                 row = col.row()
                 row.scale_y = 2
@@ -271,11 +269,6 @@ def panel_factory(space_type: str):
                 text="",
                 toggle=True,
                 icon="HIDE_ON" if ActRec_pref.hide_local_text else "HIDE_OFF"
-            )
-            col.prop(
-                ActRec_pref,
-                'local_create_empty',
-                text="Create Empty Macro on Error"
             )
     AR_PT_advanced.__name__ = "AR_PT_advanced_%s" % space_type
 

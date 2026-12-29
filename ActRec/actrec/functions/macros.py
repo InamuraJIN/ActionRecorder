@@ -155,14 +155,15 @@ def get_report_text(context: Context) -> str:
         str: report text
     """
     with context.temp_override():
-        area_type = context.area.type
+        # ui_type (not type) keeps sub-editors like UV Editor / Shader Editor
+        area_type = context.area.ui_type
         clipboard_data = context.window_manager.clipboard
         context.area.type = 'INFO'
         bpy.ops.info.select_all(action='SELECT')
         bpy.ops.info.report_copy()
         bpy.ops.info.select_all(action='DESELECT')
         report_text = context.window_manager.clipboard
-        context.area.type = area_type
+        context.area.ui_type = area_type
         context.window_manager.clipboard = clipboard_data
     return report_text
 

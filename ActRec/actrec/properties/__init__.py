@@ -16,6 +16,7 @@ from .locals import (
 )
 
 from .macros import (
+    AR_macro_param,
     AR_macro_multiline,
     AR_event_object_name
 )

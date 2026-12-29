@@ -3,7 +3,7 @@
 bl_info = {
     "name": "ActionRecorder",
     "author": "InamuraJIN, RivinHD, FabianCS",
-    "version": (4, 1, 3),
+    "version": (4, 1, 4),
     "blender": (5, 0, 0),
     "location": "View 3D",
     "warning": "",

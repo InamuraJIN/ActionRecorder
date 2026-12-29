@@ -690,8 +690,8 @@ def play(
         except Exception as err:
             logger.error("%s; command: %s" % (err, command))
             action.alert = macro.alert = True
-            if base_area and area_type:
-                base_area.ui_type = area_type
+            if temp_area and area_type:
+                temp_area.ui_type = area_type
             action.is_playing = False
             return err
     else:
@@ -736,17 +736,12 @@ def get_font_path() -> str:
         str: path to the font
     """
     if bpy.context.preferences.view.font_path_ui == '':
-        version = bpy.app.version
         font_directory = os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(bpy.__file__)))),
             "datafiles",
             "fonts"
         )
-        if version >= (4, 0, 0):
-            return os.path.join(font_directory, "Inter.woff2")
-        if version >= (3, 4, 0):
-            return os.path.join(font_directory, "DejaVuSans.woff2")
-        return os.path.join(font_directory, "droidsans.ttf")
+        return os.path.join(font_directory, "Inter.woff2")
     else:
         return bpy.context.preferences.view.font_path_ui
 
