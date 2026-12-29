@@ -1,5 +1,6 @@
 import pytest
 from ActRec.actrec.functions import shared
+from ActRec.actrec.icon_manager import get_icons_value_map
 import bpy
 from .. import helper
 
@@ -102,6 +103,9 @@ def clear_load_global(request):
     indirect=["clear_load_global"]
 )
 def test_property_to_python(clear_load_global, exclude, output):
+    if "icon_name" in output:
+        # the icon behind a number differs between Blender versions
+        output = {**output, "icon_name": get_icons_value_map().get(output["icon"], "NONE")}
     data = shared.property_to_python(clear_load_global, exclude)
     assert data == output
 
