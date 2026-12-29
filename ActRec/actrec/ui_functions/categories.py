@@ -61,9 +61,10 @@ def category_visible(
             if context.object:
                 mode = context.object.mode
         else:
-            mode = getattr(
-                context.space_data,
-                space_mode_attribute[area_space])
+            attribute = space_mode_attribute.get(area_space)
+            if attribute is None:  # editor without modes
+                return True
+            mode = getattr(context.space_data, attribute, None)
         return mode in set(mode.type for mode in area.modes)
     return False
 
@@ -201,7 +202,7 @@ def register_unregister_category(
                 classes.remove(menu)
 
     ActRec_pref = get_preferences(bpy.context)
-    if ActRec_pref.selected_category == '' and len(ActRec_pref.categories):
+    if ActRec_pref.selected_category_id not in ActRec_pref.categories and len(ActRec_pref.categories):
         ActRec_pref.categories[0].selected = True
 
 

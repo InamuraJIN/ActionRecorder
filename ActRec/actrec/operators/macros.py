@@ -16,7 +16,7 @@ from idprop.types import IDPropertyArray
 
 # relative imports
 from . import shared
-from .. import functions, properties, shared_data
+from .. import functions, properties, shared_data, operator_params
 from ..log import logger
 from ..functions.shared import get_preferences
 # endregion
@@ -157,14 +157,10 @@ class AR_OT_macro_add(shared.Id_based, Operator):
                 ui_type = context.area.ui_type
             functions.add_report_as_macro(context, ActRec_pref, action, command, [], ui_type)
         else:
-            if new_report:
-                self.report({'ERROR'}, "No Action could be added")
-            if ActRec_pref.local_create_empty:
-                macro = action.macros.add()
-                macro.label = "<Empty>"
-                macro.command = ""
-                action.active_macro_index = -1
-                bpy.ops.ar.macro_edit('INVOKE_DEFAULT', index=index, edit=True)
+            shared_data.tracked_actions.clear()
+            self.command = ""
+            self.report({'ERROR'}, "Could Not Add the Macro")
+            return {'CANCELLED'}
 
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
@@ -222,11 +218,22 @@ class AR_OT_macro_add_event(shared.Id_based, Operator):
     script_name: StringProperty(name="Text", description="Chose a Text to convert into a macro script")
 
     macro_index: IntProperty(name="Macro Index", default=-1)
+    label: StringProperty(
+        name="Label",
+        description="Name shown in the Macro Editor. Leave empty to use the default (script name / event type)"
+    )
 
     @classmethod
     def poll(cls, context: Context) -> bool:
         ActRec_pref = get_preferences(context)
         return len(ActRec_pref.local_actions) and not ActRec_pref.local_record_macros
+
+    @staticmethod
+    def default_label(event_type: str, script_name: str = "") -> str:
+        """default label of an event macro: the script name for scripts, otherwise the event type"""
+        if event_type == 'Run Script' and script_name:
+            return script_name
+        return "Event: %s" % event_type
 
     def invoke(self, context: Context, event: Event) -> set[str]:
         if self.object == "" and context.object is not None and len(self.objects) == 0:
@@ -238,6 +245,12 @@ class AR_OT_macro_add_event(shared.Id_based, Operator):
     def draw(self, context: Context) -> None:
         layout = self.layout
         layout.prop(self, 'type')
+        if self.type == 'Clipboard':
+            clipboard = context.window_manager.clipboard.replace("\n", "")
+            default = functions.get_name_of_command(context, clipboard) or clipboard
+        else:
+            default = AR_OT_macro_add_event.default_label(self.type, self.script_name)
+        layout.prop(self, 'label', placeholder=default)
         if self.type == 'Timer':
             box = layout.box()
             box.prop(self, 'time')
@@ -288,10 +301,9 @@ class AR_OT_macro_add_event(shared.Id_based, Operator):
         if self.type == 'Clipboard':
             clipboard = context.window_manager.clipboard.replace("\n", "")
             name = functions.get_name_of_command(context, clipboard)
-            macro.label = name if isinstance(name, str) else clipboard
+            macro.label = self.label.strip() or (name if isinstance(name, str) else clipboard)
             macro.command = clipboard
         else:
-            macro.label = "Event: %s" % self.type
             data = {'Type': self.type}
             if self.type == 'Timer':
                 data['Time'] = self.time
@@ -319,6 +331,9 @@ class AR_OT_macro_add_event(shared.Id_based, Operator):
                     data['ScriptName'] = text.name.replace("[ActRec Macro]", "").strip()
                     data['ScriptText'] = "\n".join(line.body for line in text.lines)
             macro.command = "ar.event: %s" % json.dumps(data)
+            macro.label = self.label.strip() or AR_OT_macro_add_event.default_label(
+                self.type, data.get('ScriptName', ""))
+        self.label = ""
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
             functions.local_action_to_text(action)
@@ -520,7 +535,7 @@ class Font_analysis():
 
         return (
             importlib.util.find_spec('fontTools') is not None
-            and (bpy.app.version < (3, 4, 0) or importlib.util.find_spec('brotli'))
+            and importlib.util.find_spec('brotli') is not None
         )
 
     @classmethod
@@ -531,29 +546,17 @@ class Font_analysis():
         Returns:
             bool: success
         """
-        if bpy.app.version >= (3, 4, 0):
-            # Blender 3.4 uses woff2 therefore the package brotli is required
-            if importlib.util.find_spec('fontTools') is None or importlib.util.find_spec('brotli') is None:
-                success, output = functions.install_packages('fontTools', 'brotli')
-                if success:
-                    logger.info(output)
-                else:
-                    logger.warning(output)
+        # Blender uses woff2 fonts, therefore the package brotli is required
+        if importlib.util.find_spec('fontTools') is None or importlib.util.find_spec('brotli') is None:
+            success, output = functions.install_packages('fontTools', 'brotli')
+            if success:
+                logger.info(output)
+            else:
+                logger.warning(output)
 
-            if importlib.util.find_spec('fontTools') is None or importlib.util.find_spec('brotli') is None:
-                logger.warning("For some reason fontTools or brotli couldn't be installed :(")
-                return False
-        else:
-            if importlib.util.find_spec('fontTools') is None:
-                success, output = functions.install_packages('fontTools')
-                if success:
-                    logger.info(output)
-                else:
-                    logger.warning(output)
-
-            if importlib.util.find_spec('fontTools') is None:
-                logger.warning("For some reason fontTools couldn't be installed :(")
-                return False
+        if importlib.util.find_spec('fontTools') is None or importlib.util.find_spec('brotli') is None:
+            logger.warning("For some reason fontTools or brotli couldn't be installed :(")
+            return False
         return True
 
     def get_width_of_text(self, context: Context, text: str) -> list[float]:
@@ -573,47 +576,6 @@ class Font_analysis():
         for c in text:
             total.append(self.s[self.t[ord(c)]].width * font_style.points/self.units_per_em)
         return total
-
-
-class AR_OT_macro_multiline_support(Operator):
-    bl_idname = "ar.macro_multiline_support"
-    bl_label = "Multiline Support"
-    bl_options = {'INTERNAL'}
-    bl_description = "Adds multiline support the edit macro dialog"
-
-    def invoke(self, context: Context, event: Event) -> set[str]:
-        return context.window_manager.invoke_props_dialog(self, width=350)
-
-    def draw(self, context: Context) -> None:
-        ActRec_pref = get_preferences(context)
-        layout = self.layout
-
-        if Font_analysis.is_installed():
-            layout.label(text="Support Enabled")
-            return
-
-        layout.label(text="Do you want to install multiline support?")
-        if bpy.app.version >= (3, 4, 0):
-            layout.label(text="This requires the fontTools, brotli package to be installed.")
-        else:
-            layout.label(text="This requires the fontTools package to be installed.")
-        row = layout.row()
-        if ActRec_pref.multiline_support_installing:
-            if bpy.app.version >= (3, 4, 0):
-                row.label(text="Installing fontTools, brotli...")
-            else:
-                row.label(text="Installing fontTools...")
-        else:
-            row.operator('ar.macro_install_multiline_support', text="Install")
-            row.prop(ActRec_pref, 'multiline_support_dont_ask')
-
-    def execute(self, context: Context) -> set[str]:
-        bpy.ops.ar.macro_edit("INVOKE_DEFAULT", edit=True, multiline_asked=True)
-        return {'FINISHED'}
-
-    def cancel(self, context: Context) -> None:
-        # Also recall when done is not clicked
-        bpy.ops.ar.macro_edit("INVOKE_DEFAULT", edit=True, multiline_asked=True)
 
 
 class AR_OT_macro_install_multiline_support(Operator):
@@ -673,27 +635,6 @@ class AR_OT_macro_edit(Macro_based, Operator):
     bl_description = "Double click to Edit"
     bl_options = {'UNDO'}
 
-    def set_clear_operator(self, value: bool) -> None:
-        """
-        setter of clear_operator.
-        Delete the parameters of an operator command. Otherwise the complete command is cleared.
-
-        Args:
-            value (bool): unused
-        """
-        if self.use_last_command:
-            command = self.last_command
-            if command.startswith("bpy.ops."):
-                self.last_command = "%s()" % command.split("(")[0]
-            else:
-                self.last_command = ""
-        else:
-            command = self.command
-            if command.startswith("bpy.ops."):
-                self.command = "%s()" % command.split("(")[0]
-            else:
-                self.command = ""
-
     def get_command(self) -> str:
         """
         get the command, which is created from the splitted lines of the command
@@ -701,7 +642,7 @@ class AR_OT_macro_edit(Macro_based, Operator):
         Returns:
             str: command as single line
         """
-        if not self.use_last_command and any(line.update for line in self.lines):
+        if any(line.update for line in self.lines):
             self.command = "".join(line.text for line in self.lines)
         return self.get('command', '')
 
@@ -713,87 +654,67 @@ class AR_OT_macro_edit(Macro_based, Operator):
             value (str): command as single line
         """
         self['command'] = value
-        if self.use_last_command:
-            return
         self.lines.clear()
         for line in functions.text_to_lines(bpy.context, value, AR_OT_macro_edit.font, self.width - 20):
             new = self.lines.add()
             new['text'] = line
-
-    def get_last_command(self) -> str:
-        """
-        get the last command, which is created from the splitted lines of the command
-        last command is the last added command
-
-        Returns:
-            str: last command as single line
-        """
-        if self.use_last_command and any(line.update for line in self.lines):
-            self.last_command = "".join(line.text for line in self.lines)
-        return self.get('last_command', '')
-
-    def set_last_command(self, value: str) -> None:
-        """
-        set the last command and convert it into multiple lines, which fit into the width of the popup
-        last command is the last added command
-
-        Args:
-            value (str): last command as single line
-        """
-        self['last_command'] = value
-        if not self.use_last_command:
-            return
-        self.lines.clear()
-        for line in functions.text_to_lines(bpy.context, value, AR_OT_macro_edit.font, self.width - 20):
-            new = self.lines.add()
-            new['text'] = line
-
-    def get_use_last_command(self) -> str:
-        """
-        default Blender property getter
-
-        Returns:
-            str: state if last command is used. Defaults to False
-        """
-        return self.get("use_last_command", False)
-
-    def set_use_last_command(self, value: bool) -> None:
-        """
-        set the state, whether to use the last command
-
-        Args:
-            value (bool): state
-        """
-        self["use_last_command"] = value
-        if value:  # update multi line representation of the switched command
-            self.last_command = self.last_command
-        else:
-            self.command = self.command
+        AR_OT_macro_edit.rebuild_params(self, value)
 
     label: StringProperty(name="Label")
     command: StringProperty(name="Command", get=get_command, set=set_command)
-    last_label: StringProperty(name="Last Label")
-    last_command: StringProperty(name="Last Command", get=get_last_command, set=set_last_command)
     last_id: StringProperty(name="Last Id")
-    edit: BoolProperty(default=False)
-    multiline_asked: BoolProperty(default=False)
-    clear_operator: BoolProperty(
-        name="Clear Operator",
-        description="Delete the parameters of an operator command. Otherwise the complete command is cleared",
-        get=lambda x: False,
-        set=set_clear_operator
-    )
-    use_last_command: BoolProperty(
-        default=False, name="Copy Previous",
-        description="Copy the data of the previous recorded Macro and place it in this Macro",
-        get=get_use_last_command,
-        set=set_use_last_command
-    )
+    edit: BoolProperty(default=False, options={'SKIP_SAVE'})  # a remembered True would open the popup on a single click
     lines: CollectionProperty(type=properties.AR_macro_multiline)
+    params: CollectionProperty(type=properties.AR_macro_param)
+    param_index: IntProperty()
+    op_id: StringProperty()
+    op_positional: StringProperty(default="[]")
+    show_raw: BoolProperty(
+        name="Show Script",
+        description="Show and edit the raw python script of the command",
+        default=False
+    )
     width: IntProperty(default=500, name="width", description="Window width of the Popup")
     font = None
     time = 0
     is_operator = False
+
+    def rebuild_params(self, command: str) -> None:
+        """
+        parse the command of an operator and create a GUI parameter for each keyword argument
+
+        Args:
+            command (str): command as single line
+        """
+        if operator_params.syncing:
+            return
+        parsed = operator_params.parse_operator_command(command)
+        self.params.clear()
+        self.op_id = ""
+        if parsed is None:
+            return
+        op_id, positional, kwargs = parsed
+        self.op_id = op_id
+        self.op_positional = operator_params.populate(self.params, op_id, positional, kwargs)
+
+    def sync_params(self) -> None:
+        """write the values of the GUI parameters back into the command"""
+        operator_params.dirty = False
+        if not self.op_id:
+            return
+        # remove the parameters, which got deleted by the user
+        removed = operator_params.pending_remove[:]
+        operator_params.pending_remove.clear()
+        for name in removed:
+            index = self.params.find(name)
+            if index != -1:
+                self.params.remove(index)
+        command = operator_params.build_command(self.op_id, self.op_positional, self.params)
+        operator_params.syncing = True
+        try:
+            self.command = command
+        finally:
+            operator_params.syncing = False
 
     def items_ui_type(self, context: Context) -> list[tuple]:
         enum_items = [("NONE", "None", "not specified, will be using the active type", "BLANK1", 0)]
@@ -837,12 +758,6 @@ class AR_OT_macro_edit(Macro_based, Operator):
         index = self.index = functions.get_local_macro_index(action, self.id, self.index)
         macro = action.macros[index]
 
-        if not self.multiline_asked and not Font_analysis.is_installed() and not ActRec_pref.multiline_support_dont_ask:
-            bpy.ops.ar.macro_multiline_support("INVOKE_DEFAULT")
-            self.cancel(context)
-            self.multiline_asked = True
-            return {'CANCELLED'}  # Recall this Operator when handled
-
         font_path = functions.get_font_path()
         if AR_OT_macro_edit.font is None or AR_OT_macro_edit.font.path != font_path:
             AR_OT_macro_edit.font = Font_analysis(font_path)
@@ -883,6 +798,9 @@ class AR_OT_macro_edit(Macro_based, Operator):
                         'script_name': data['ScriptName']
                     }
                 }
+                default_label = AR_OT_macro_add_event.default_label(data['Type'], data.get('ScriptName', ""))
+                if macro.label != default_label:
+                    default_kwargs['label'] = macro.label
                 data_type = data['Type']
                 if data_type == 'Loop':
                     data_type += '.%s' % data["StatementType"]
@@ -893,10 +811,10 @@ class AR_OT_macro_edit(Macro_based, Operator):
                 self.clear()
                 return {"FINISHED"}
 
+            operator_params.dirty = False
+            self.show_raw = False
             self.label = macro.label
             self.command = macro.command
-            self.last_label = ActRec_pref.last_macro_label
-            self.last_command = ActRec_pref.last_macro_command
             self.is_operator = self.command.startswith("bpy.ops")
             try:
                 self.ui_type = macro.ui_type
@@ -914,16 +832,28 @@ class AR_OT_macro_edit(Macro_based, Operator):
         layout = self.layout
         ActRec_pref = functions.get_preferences(context)
 
-        if self.use_last_command:
-            layout.prop(self, 'last_label', text="Label")
-            self.last_command  # update last command by calling the internal get method
-        else:
-            layout.prop(self, 'label', text="Label")
-            self.command   # update command by calling the internal get method
+        if operator_params.dirty:
+            AR_OT_macro_edit.sync_params(self)  # apply the changed GUI parameters to the command
 
-        col = layout.column(align=True)
-        for line in self.lines:
-            col.prop(line, 'text', text="")
+        default = functions.get_name_of_command(context, self.command) or self.command
+        layout.prop(self, 'label', text="Label", placeholder=default)
+        self.command   # update command by calling the internal get method
+
+        has_params = len(self.params) > 0
+        if has_params:
+            box = layout.box()
+            box.label(text=self.op_id.replace("bpy.ops.", "", 1), icon='TOOL_SETTINGS')
+            # the list scrolls with the mouse wheel when there are more parameters than rows
+            box.template_list(
+                "AR_UL_macro_params", "", self, "params", self, "param_index",
+                rows=min(len(self.params), operator_params.MAX_VISIBLE),
+                maxrows=min(len(self.params), operator_params.MAX_VISIBLE))  # fixed height
+            layout.prop(self, 'show_raw', toggle=True, icon='TEXT')
+
+        if not has_params or self.show_raw:
+            col = layout.column(align=True)
+            for line in self.lines:
+                col.prop(line, 'text', text="")
 
         row = layout.row()
         action = ActRec_pref.local_actions[self.action_index]
@@ -931,24 +861,17 @@ class AR_OT_macro_edit(Macro_based, Operator):
         row.prop(self, 'ui_type', text="")
         if self.is_operator:
             row.prop(macro, 'operator_execution_context', text="")
-            row.prop(self, 'clear_operator', toggle=True)
-        row.prop(self, 'use_last_command', toggle=True)
         op = row.operator('ar.copy_text', text="", icon="COPYDOWN")
-        if self.use_last_command:
-            op.text = self.last_command
-        else:
-            op.text = self.command
+        op.text = self.command
 
     def execute(self, context: Context) -> set[str]:
         ActRec_pref = get_preferences(context)
         action = ActRec_pref.local_actions[self.action_index]
         macro = action.macros[self.index]
-        if self.use_last_command:
-            macro.label = self.last_label
-            macro.command = self.last_command
-        else:
-            macro.label = self.label
-            macro.command = self.command
+        if operator_params.dirty:
+            AR_OT_macro_edit.sync_params(self)
+        macro.command = self.command
+        macro.label = self.label.strip() or functions.get_name_of_command(context, self.command) or self.command
         macro.ui_type = "" if self.ui_type == "NONE" else self.ui_type
         functions.save_local_to_scene(ActRec_pref, context.scene)
         if not ActRec_pref.hide_local_text:
@@ -958,9 +881,8 @@ class AR_OT_macro_edit(Macro_based, Operator):
         return {"FINISHED"}
 
     def cancel(self, context: Context) -> None:
+        operator_params.dirty = False
         self.edit = False
-        self.multiline_asked = False
-        self.use_last_command = False
         self.clear()
 
 
@@ -1156,7 +1078,6 @@ classes = [
     AR_OT_macro_move_down,
     AR_OT_macro_edit,
     AR_OT_copy_to_actrec,
-    AR_OT_macro_multiline_support,
     AR_OT_macro_install_multiline_support
 ]
 

@@ -174,11 +174,10 @@ class AR_preferences(AddonPreferences):
         update=hide_show_local_in_texteditor,
         default=True
     )
-    local_create_empty: BoolProperty(default=True, name="Create Empty", description="Create Empty Macro on Error")
 
     # macros
-    last_macro_label: StringProperty(name="last label", default="label of the last macro")
-    last_macro_command: StringProperty(name="last command", default="command of the last macro")
+    last_macro_label: StringProperty(name="last label", default="")
+    last_macro_command: StringProperty(name="last command", default="")
 
     operators_list_length: IntProperty(name="INTERNAL", default=0)
 
@@ -244,7 +243,11 @@ class AR_preferences(AddonPreferences):
     selected_category_id: StringProperty(default="")
 
     def get_selected_category(self) -> str:
-        return self.selected_category_id
+        selected_id = self.selected_category_id
+        if selected_id in self.categories:
+            return selected_id
+        # stale/empty selection: fall back to the first category so lookups don't raise KeyError
+        return self.categories[0].id if len(self.categories) else ''
     
     def set_selected_category(self, value: str):
         self.selected_category_id = value
@@ -343,7 +346,6 @@ class AR_preferences(AddonPreferences):
             row.prop(self, 'autosave')
             row = col.row()
             row.prop(self, 'hide_local_text')
-            row.prop(self, 'local_create_empty')
             if importlib.util.find_spec('fontTools') is None:
                 row = col.row()
                 if self.multiline_support_installing:
